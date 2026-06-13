@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>반짝반짝 화학 실험실 - 화학식 계수 맞추기</title>
+  <!-- Google Fonts import -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* Design Tokens - Natural Education Pastel Theme */
+    :root {
+      --bg-color: #FAF6EE;       /* 따뜻한 아이보리 종이색 */
+      --card-bg: #FFFFFF;        /* 하얗고 깔끔한 카드 */
+      --text-color: #2F3E46;     /* 짙은 카키 그레이 (가독성 좋고 부드러움) */
+      --text-muted: #6B7C85;     /* 보조 텍스트 색상 */
+      --primary: #52796F;        /* 차분한 포레스트 그린 */
+      --primary-hover: #354F52;  /* 조금 더 짙은 그린 */
+      --accent: #E07A5F;         /* 따뜻한 테라코타 주황색 (포인트) */
+      --border-color: #E2D9C8;   /* 연한 크림 브라운 테두리 */
+      --shadow-sm: 0 4px 12px rgba(142, 131, 114, 0.08);
+      --shadow-md: 0 8px 24px rgba(142, 131, 114, 0.12);
+      --shadow-lg: 0 16px 36px rgba(142, 131, 114, 0.16);
+      
+      /* 원소 색상 (파스텔 톤) */
+      --atom-h: #8ECAE6;         /* 수소 - 밝은 파스텔 블루 */
+      --atom-o: #F28482;         /* 산소 - 따뜻한 파스텔 코랄/레드 */
+      --atom-n: #B5E2FA;         /* 질소 - 은은한 파스텔 하늘색 */
+      --atom-c: #84A98C;         /* 탄소 - 파스텔 그린/카키 */
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      background-image: 
+        radial-gradient(#E5DBC9 1.5px, transparent 1.5px),
+        linear-gradient(to right, rgba(229, 219, 201, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(229, 219, 201, 0.25) 1px, transparent 1px);
+      background-size: 24px 24px, 48px 48px, 48px 48px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    /* Main Container (실험 일지 느낌의 카드) */
+    .lab-notebook {
+      background-color: var(--card-bg);
+      border-radius: 28px;
+      width: 100%;
+      max-width: 1080px;
+      padding: 40px;
+      box-shadow: var(--shadow-lg);
+      border: 3px solid var(--border-color);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+    /* 왼쪽 스프링 모양 데코레이션 */
+    .lab-notebook::before {
+      content: '';
+      position: absolute;
+      left: -18px;
+      top: 10%;
+      height: 80%;
+      width: 12px;
+      background-image: radial-gradient(circle, #8D99AE 6px, transparent 6px);
+      background-size: 12px 32px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+    /* 헤더 영역 */
+    .lab-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px dashed var(--border-color);
+      padding-bottom: 20px;
+    }
+    .lab-title-area h1 {
+      font-family: 'Fredoka', 'Noto Sans KR', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lab-title-area p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+    .status-dashboard {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    .stat-badge {
+      background-color: var(--bg-color);
+      border: 2px solid var(--border-color);
+      padding: 8px 16px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .stat-val {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+    /* 별점 게이지 애니메이션 */
+    .star-rating {
+      display: flex;
+      gap: 4px;
+    }
+    .star-icon {
+      font-size: 1.4rem;
+      color: #E2D9C8;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.3s ease;
+    }
+    .star-icon.filled {
+      color: #FFB703;
+      transform: scale(1.1);
+    }
+    /* 미션 보드 (중앙 화학식 조작대) */
+    .mission-board {
+      background-color: #FCFAF7;
+      border-radius: 20px;
+      border: 2px solid var(--border-color);
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .mission-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    /* 화학 반응식 영역 */
+    .reaction-equation-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin: 10px 0;
+    }
+    .equation-side {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 30px;
+      flex: 1;
+      min-width: 300px;
+    }
+    .chemical-term {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    /* 계수 조절 컨트롤러 */
+    .coefficient-controller {
+      display: flex;
+      align-items: center;
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: 14px;
+      padding: 4px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .coefficient-controller:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(82, 121, 111, 0.15);
+    }
+    .coeff-btn {
+      background: none;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .coeff-btn:hover {
+      background-color: var(--bg-color);
+      color: var(--primary);
+    }
+    .coeff-val {
+      width: 36px;
+      text-align: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-color);
+      user-select: none;
+    }
+    .formula-display {
+      font-size: 1.8rem;
+      font-weight: 700;
+      font-family: 'Fredoka', 'Noto Sans KR', sans-serif;
+      display: flex;
+      align-items: center;
+      color: var(--text-color);
+    }
+    .formula-display sub {
+      font-size: 1.1rem;
+      bottom: -0.2em;
+      margin-left: 1px;
+    }
+    /* 플러스 기호 및 화살표 */
+    .equation-operator {
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: 'Fredoka', sans-serif;
+      user-select: none;
+    }
+    .reaction-arrow-card {
+      background-color: var(--primary);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: var(--shadow-sm);
+      user-select: none;
+      font-weight: 700;
+    }
+    .arrow-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+    .arrow-label {
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
+    /* 2D 분자 상자 그리드 */
+    .molecule-visualizer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+      width: 100%;
+    }
+    .molecule-card {
+      background-color: var(--card-bg);
+      border-radius: 18px;
+      border: 2px solid var(--border-color);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+    }
+    .molecule-canvas-container {
+      width: 100%;
+      aspect-ratio: 1;
+      background-color: #FAFAFA;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+    .molecule-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .molecule-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    /* 저울 게이지 영역 */
+    .balances-container {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .balances-header {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px dashed var(--border-color);
+      padding-bottom: 10px;
+    }
+    .balances-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    /* 개별 원소 저울 카드 */
+    .balance-card {
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .balance-card.balanced {
+      border-color: #81B29A;
+      box-shadow: 0 0 15px rgba(129, 178, 154, 0.15);
+    }
+    .balance-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .element-name {
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .element-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .balance-status {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background-color: var(--bg-color);
+    }
+    .balance-status.balanced {
+      background-color: #E8F5E9;
+      color: #2E7D32;
+    }
+    .balance-status.unbalanced {
+      background-color: #FDF2E9;
+      color: #D35400;
+    }
+    /* SVG 저울 기울기 애니메이션 */
+    .scale-svg {
+      width: 100%;
+      height: 80px;
+    }
+    .scale-beam {
+      transform-origin: 100px 50px;
+      transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .scale-pan-left, .scale-pan-right {
+      transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    /* 하단 피드백/가이드 영역 */
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .guide-tip {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      max-width: 70%;
+      line-height: 1.5;
+    }
+    .guide-tip strong {
+      color: var(--accent);
+    }
+    .btn-submit {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 16px 36px;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-submit:hover {
+      background-color: var(--primary-hover);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+    .btn-submit:active {
+      transform: translateY(0);
+    }
+    /* 결과 팝업 모달 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(47, 62, 70, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.active {
+      display: flex;
+      opacity: 1;
+    }
+    .result-modal {
+      background-color: var(--card-bg);
+      border-radius: 28px;
+      border: 3px solid var(--border-color);
+      width: 90%;
+      max-width: 480px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .modal-overlay.active .result-modal {
+      transform: scale(1);
+    }
+    .modal-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      display: inline-block;
+    }
+    .modal-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .modal-desc {
+      color: var(--text-muted);
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+    .modal-score-box {
+      background-color: var(--bg-color);
+      border-radius: 20px;
+      border: 2px solid var(--border-color);
+      padding: 20px;
+      margin-bottom: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .modal-stars .star-icon {
+      font-size: 2.2rem;
+    }
+    .modal-score-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .modal-score-row span:last-child {
+      color: var(--accent);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.3rem;
+    }
+    .btn-next-stage {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 16px 40px;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s, transform 0.2s;
+    }
+    .btn-next-stage:hover {
+      background-color: #C96148;
+      transform: translateY(-2px);
+    }
+    /* 화면 폭이 좁은 모바일 대응 */
+    @media (max-width: 768px) {
+      .lab-notebook {
+        padding: 24px;
+        gap: 20px;
+      }
+      .lab-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+      }
+      .status-dashboard {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .reaction-equation-container {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .equation-side {
+        flex-direction: column;
+        gap: 20px;
+      }
+      .equation-operator {
+        display: none;
+      }
+      .reaction-arrow-card {
+        margin: 10px 0;
+        transform: rotate(90deg);
+        width: 60px;
+        height: 60px;
+        align-self: center;
+      }
+      .reaction-arrow-card .arrow-label {
+        display: none;
+      }
+      .footer-actions {
+        flex-direction: column;
+        gap: 15px;
+        align-items: stretch;
+      }
+      .guide-tip {
+        max-width: 100%;
+        text-align: center;
+      }
+      .btn-submit {
+        justify-content: center;
+      }
+    }
+    /* 콘페티 캔버스 */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10000;
+    }
+  </style>
+</head>
+<body>
+  <!-- 축하용 폭죽 효과 캔버스 -->
+  <canvas id="confetti-canvas"></canvas>
+  <div class="lab-notebook">
+    <!-- 헤더 정보 영역 -->
+    <header class="lab-header">
+      <div class="lab-title-area">
+        <h1>🧪 반짝반짝 화학 실험실</h1>
+        <p>화학 반응식의 계수를 맞춰 완벽한 양팔저울의 균형을 완성하세요!</p>
+      </div>
+      <div class="status-dashboard">
+        <div class="stat-badge">
+          <span class="stat-label">스테이지</span>
+          <span class="stat-val" id="stage-display">1 / 5</span>
+        </div>
+        <div class="stat-badge">
+          <span class="stat-label">누적 점수</span>
+          <span class="stat-val" id="score-display">0</span>
+        </div>
+        <div class="stat-badge" style="gap: 12px;">
+          <span class="stat-label">도전 별점</span>
+          <div class="star-rating" id="star-gauge">
+            <span class="star-icon filled">★</span>
+            <span class="star-icon filled">★</span>
+            <span class="star-icon filled">★</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <!-- 메인 반응식 실험대 -->
+    <main class="mission-board">
+      <div class="mission-title">
+        <span>📖 오늘의 반응식:</span>
+        <span id="reaction-name-text" style="color: var(--accent);">물 분자 합성 반응</span>
+      </div>
+      <!-- 화학 반응식 및 계수 조작 -->
+      <div class="reaction-equation-container" id="equation-container">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+      <!-- 실시간 2D 분자 상자 그리드 -->
+      <div class="molecule-visualizer-grid" id="molecule-grid">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </main>
+    <!-- 실시간 저울 게이지 영역 -->
+    <section class="balances-container">
+      <div class="balances-header">
+        <span>⚖️ 실시간 원소 저울</span>
+        <span style="font-size: 0.85rem; font-weight: normal; color: var(--text-muted);">
+          반응 전(좌)과 반응 후(우) 원자들의 무게(개수)를 균형 있게 맞춰야 합니다.
+        </span>
+      </div>
+      <div class="balances-grid" id="balances-grid">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </section>
+    <!-- 가이드 및 정답 제출 피드백 -->
+    <footer class="footer-actions">
+      <div class="guide-tip" id="guide-tip-box">
+        💡 <strong>가이드:</strong> 계수 조절 버튼(\(+\), \(-\))을 누르면 실시간으로 분자가 합쳐지고 저울이 바뀝니다. 좌우 균형을 맞춰보세요!
+      </div>
+      <button class="btn-submit" id="btn-submit">
+        <span>제출 및 확인</span>
+        <span>✔️</span>
+      </button>
+    </footer>
+  </div>
+  <!-- 결과 알림 모달 -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="result-modal">
+      <span class="modal-icon" id="modal-icon">🎉</span>
+      <h2 class="modal-title" id="modal-title">실험 대성공!</h2>
+      <p class="modal-desc" id="modal-desc">축하합니다! 완벽하게 반응의 수평을 맞췄습니다.</p>
+      
+      <div class="modal-score-box">
+        <div class="modal-stars" id="modal-stars">
+          <!-- 별점 별 렌더링 -->
+        </div>
+        <div class="modal-score-row">
+          <span>획득 점수</span>
+          <span id="earned-score">+300점</span>
+        </div>
+        <div class="modal-score-row" style="margin-top: 5px; border-top: 1px dashed var(--border-color); padding-top: 8px;">
+          <span>현재 총 점수</span>
+          <span id="modal-total-score">300점</span>
+        </div>
+      </div>
+      
+      <button class="btn-next-stage" id="btn-next">다음 스테이지로</button>
+    </div>
+  </div>
+  <script>
+    /* 1. 스테이지 데이터 정의 */
+    const STAGES = [
+      {
+        name: "물(H₂O) 생성 반응",
+        reactants: [
+          { name: "H₂", text: "H₂", sub: "2", main: "H2", ratio: 2, atoms: { H: 2 } },
+          { name: "O₂", text: "O₂", sub: "2", main: "O2", ratio: 1, atoms: { O: 2 } }
+        ],
+        products: [
+          { name: "H₂O", text: "H₂O", sub: "", main: "H2O", ratio: 2, atoms: { H: 2, O: 1 } }
+        ],
+        elements: ["H", "O"],
+        elementNames: { H: "수소 (H)", O: "산소 (O)" },
+        elementColors: { H: "#8ECAE6", O: "#F28482" },
+        correct: [2, 1, 2] // 계수 정답
+      },
+      {
+        name: "암모니아(NH₃) 합성 반응",
+        reactants: [
+          { name: "N₂", text: "N₂", sub: "2", main: "N2", ratio: 1, atoms: { N: 2 } },
+          { name: "H₂", text: "H₂", sub: "2", main: "H2", ratio: 3, atoms: { H: 2 } }
+        ],
+        products: [
+          { name: "NH₃", text: "NH₃", sub: "", main: "NH3", ratio: 2, atoms: { N: 1, H: 3 } }
+        ],
+        elements: ["N", "H"],
+        elementNames: { N: "질소 (N)", H: "수소 (H)" },
+        elementColors: { N: "#C2C5F2", H: "#8ECAE6" },
+        correct: [1, 3, 2]
+      },
+      {
+        name: "과산화수소(H₂O₂) 분해 반응",
+        reactants: [
+          { name: "H₂O₂", text: "H₂O₂", sub: "", main: "H2O2", ratio: 2, atoms: { H: 2, O: 2 } }
+        ],
+        products: [
+          { name: "H₂O", text: "H₂O", sub: "", main: "H2O", ratio: 2, atoms: { H: 2, O: 1 } },
+          { name: "O₂", text: "O₂", sub: "2", main: "O2", ratio: 1, atoms: { O: 2 } }
+        ],
+        elements: ["H", "O"],
+        elementNames: { H: "수소 (H)", O: "산소 (O)" },
+        elementColors: { H: "#8ECAE6", O: "#F28482" },
+        correct: [2, 2, 1]
+      },
+      {
+        name: "메탄(CH₄) 연소 반응",
+        reactants: [
+          { name: "CH₄", text: "CH₄", sub: "", main: "CH4", ratio: 1, atoms: { C: 1, H: 4 } },
+          { name: "O₂", text: "O₂", sub: "2", main: "O2", ratio: 2, atoms: { O: 2 } }
+        ],
+        products: [
+          { name: "CO₂", text: "CO₂", sub: "", main: "CO2", ratio: 1, atoms: { C: 1, O: 2 } },
+          { name: "H₂O", text: "H₂O", sub: "", main: "H2O", ratio: 2, atoms: { H: 2, O: 1 } }
+        ],
+        elements: ["C", "H", "O"],
+        elementNames: { C: "탄소 (C)", H: "수소 (H)", O: "산소 (O)" },
+        elementColors: { C: "#84A98C", H: "#8ECAE6", O: "#F28482" },
+        correct: [1, 2, 1, 2]
+      },
+      {
+        name: "프로판(C₃H₈) 연소 반응",
+        reactants: [
+          { name: "C₃H₈", text: "C₃H₈", sub: "", main: "C3H8", ratio: 1, atoms: { C: 3, H: 8 } },
+          { name: "O₂", text: "O₂", sub: "2", main: "O2", ratio: 5, atoms: { O: 2 } }
+        ],
+        products: [
+          { name: "CO₂", text: "CO₂", sub: "", main: "CO2", ratio: 3, atoms: { C: 1, O: 2 } },
+          { name: "H₂O", text: "H₂O", sub: "", main: "H2O", ratio: 4, atoms: { H: 2, O: 1 } }
+        ],
+        elements: ["C", "H", "O"],
+        elementNames: { C: "탄소 (C)", H: "수소 (H)", O: "산소 (O)" },
+        elementColors: { C: "#84A98C", H: "#8ECAE6", O: "#F28482" },
+        correct: [1, 5, 3, 4]
+      }
+    ];
+    /* 2. 2D 분자 좌표 설계 (Blueprints) */
+    const MoleculeBlueprints = {
+      'H2': {
+        atoms: [
+          { type: 'H', x: -14, y: 0 },
+          { type: 'H', x: 14, y: 0 }
+        ],
+        bonds: [{ from: 0, to: 1, order: 1 }]
+      },
+      'O2': {
+        atoms: [
+          { type: 'O', x: -16, y: 0 },
+          { type: 'O', x: 16, y: 0 }
+        ],
+        bonds: [{ from: 0, to: 1, order: 2 }]
+      },
+      'H2O': {
+        atoms: [
+          { type: 'O', x: 0, y: -6 },
+          { type: 'H', x: -16, y: 12 },
+          { type: 'H', x: 16, y: 12 }
+        ],
+        bonds: [
+          { from: 0, to: 1, order: 1 },
+          { from: 0, to: 2, order: 1 }
+        ]
+      },
+      'N2': {
+        atoms: [
+          { type: 'N', x: -16, y: 0 },
+          { type: 'N', x: 16, y: 0 }
+        ],
+        bonds: [{ from: 0, to: 1, order: 3 }]
+      },
+      'NH3': {
+        atoms: [
+          { type: 'N', x: 0, y: 2 },
+          { type: 'H', x: -20, y: 12 },
+          { type: 'H', x: 20, y: 12 },
+          { type: 'H', x: 0, y: -18 }
+        ],
+        bonds: [
+          { from: 0, to: 1, order: 1 },
+          { from: 0, to: 2, order: 1 },
+          { from: 0, to: 3, order: 1 }
+        ]
+      },
+      'H2O2': {
+        atoms: [
+          { type: 'O', x: -14, y: -6 },
+          { type: 'O', x: 14, y: 6 },
+          { type: 'H', x: -28, y: 10 },
+          { type: 'H', x: 28, y: -10 }
+        ],
+        bonds: [
+          { from: 0, to: 1, order: 1 },
+          { from: 0, to: 2, order: 1 },
+          { from: 1, to: 3, order: 1 }
+        ]
+      },
+      'CH4': {
+        atoms: [
+          { type: 'C', x: 0, y: 0 },
+          { type: 'H', x: -18, y: -18 },
+          { type: 'H', x: 18, y: -18 },
+          { type: 'H', x: -18, y: 18 },
+          { type: 'H', x: 18, y: 18 }
+        ],
+        bonds: [
+          { from: 0, to: 1, order: 1 },
+          { from: 0, to: 2, order: 1 },
+          { from: 0, to: 3, order: 1 },
+          { from: 0, to: 4, order: 1 }
+        ]
+      },
+      'CO2': {
+        atoms: [
+          { type: 'C', x: 0, y: 0 },
+          { type: 'O', x: -24, y: 0 },
+          { type: 'O', x: 24, y: 0 }
+        ],
+        bonds: [
+          { from: 0, to: 1, order: 2 },
+          { from: 0, to: 2, order: 2 }
+        ]
+      },
+      'C3H8': {
+        atoms: [
+          { type: 'C', x: -22, y: 8 },
+          { type: 'C', x: 0, y: -8 },
+          { type: 'C', x: 22, y: 8 },
+          { type: 'H', x: -38, y: 8 },
+          { type: 'H', x: -22, y: 26 },
+          { type: 'H', x: -22, y: -10 },
+          { type: 'H', x: 0, y: -26 },
+          { type: 'H', x: 0, y: 10 },
+          { type: 'H', x: 38, y: 8 },
+          { type: 'H', x: 22, y: 26 },
+          { type: 'H', x: 22, y: -10 }
+        ],
+        bonds: [
+          { from: 0, to: 1, order: 1 },
+          { from: 1, to: 2, order: 1 },
+          { from: 0, to: 3, order: 1 },
+          { from: 0, to: 4, order: 1 },
+          { from: 0, to: 5, order: 1 },
+          { from: 1, to: 6, order: 1 },
+          { from: 1, to: 7, order: 1 },
+          { from: 2, to: 8, order: 1 },
+          { from: 2, to: 9, order: 1 },
+          { from: 2, to: 10, order: 1 }
+        ]
+      }
+    };
+    /* 3. 게임 전역 상태 */
+    let currentStageIndex = 0;
+    let score = 0;
+    let userCoefficients = []; // 현재 스테이지의 계수 배열
+    let adjustCount = 0;        // 현재 스테이지 계수 클릭 수
+    let moleculesRenderData = []; // 각 상자별 분자 객체 리스트
+    let animationFrameId = null;
+    /* 4. 분자 애니메이션용 물리 클래스 */
+    class MoleculeInstance {
+      constructor(type, canvasWidth, canvasHeight) {
+        this.type = type;
+        this.blueprint = MoleculeBlueprints[type];
+        
+        // 캔버스 크기 대비 적당한 반지름 반경
+        this.radius = 35;
+        
+        // 초기 랜덤 위치 (테두리 부근 제외)
+        this.x = this.radius + Math.random() * (canvasWidth - this.radius * 2);
+        this.y = this.radius + Math.random() * (canvasHeight - this.radius * 2);
+        
+        // 아주 미세한 속도로 부유
+        const speed = 0.2 + Math.random() * 0.3;
+        const angle = Math.random() * Math.PI * 2;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        
+        // 회전값
+        this.rotation = Math.random() * Math.PI * 2;
+        this.vRotation = (Math.random() - 0.5) * 0.005;
+        
+        // 크기 스케일 (스폰 시 팡 하고 나타남)
+        this.scale = 0;
+        this.targetScale = 1;
+        // 반응 애니메이션용 변수
+        this.reactionPhase = 'normal'; // 'normal', 'dissolve', 'assemble'
+        this.reactionProgress = 0;     // 0 ~ 1
+      }
+      update(width, height) {
+        // 스케일 성장 애니메이션
+        if (this.scale < this.targetScale) {
+          this.scale += 0.08;
+          if (this.scale > this.targetScale) this.scale = this.targetScale;
+        }
+        // 반응 애니메이션 진행
+        if (this.reactionPhase === 'dissolve' || this.reactionPhase === 'assemble') {
+          this.reactionProgress += 0.012; // 약 1.4초 동안 진행
+          if (this.reactionProgress > 1) this.reactionProgress = 1;
+        }
+        // 이동 및 벽 바운스 (반응 중에는 이동 멈춤)
+        if (this.reactionPhase === 'normal') {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.rotation += this.vRotation;
+          if (this.x - this.radius < 0) {
+            this.x = this.radius;
+            this.vx *= -1;
+          }
+          if (this.x + this.radius > width) {
+            this.x = width - this.radius;
+            this.vx *= -1;
+          }
+          if (this.y - this.radius < 0) {
+            this.y = this.radius;
+            this.vy *= -1;
+          }
+          if (this.y + this.radius > height) {
+            this.y = height - this.radius;
+            this.vy *= -1;
+          }
+        }
+      }
+      draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.scale(this.scale, this.scale);
+        ctx.rotate(this.rotation);
+        // 애니메이션 페이즈에 따른 투명도 및 위치 계산
+        let opacity = 1;
+        let bondAlpha = 1;
+        let atomSpread = 0;
+        if (this.reactionPhase === 'dissolve') {
+          bondAlpha = Math.max(0, 1 - this.reactionProgress * 2.0); // 결합선이 먼저 끊어짐
+          opacity = Math.max(0, 1 - this.reactionProgress);        // 원자는 천천히 페이드아웃
+          atomSpread = this.reactionProgress * 35;                 // 원자들이 바깥으로 흩어짐
+        } else if (this.reactionPhase === 'assemble') {
+          if (this.reactionProgress < 0.5) {
+            // 1단계: 원자들이 주변에서 날아와 뭉쳐짐
+            const t = this.reactionProgress / 0.5; // 0 ~ 1
+            opacity = t;
+            atomSpread = (1 - t) * 35;
+            bondAlpha = 0;
+          } else {
+            // 2단계: 결합선 형성
+            opacity = 1;
+            atomSpread = 0;
+            bondAlpha = (this.reactionProgress - 0.5) / 0.5; // 0 ~ 1
+          }
+        }
+        // 1. 결합선 그리기
+        ctx.save();
+        ctx.globalAlpha = bondAlpha;
+        this.blueprint.bonds.forEach(bond => {
+          const fromAtom = this.blueprint.atoms[bond.from];
+          const toAtom = this.blueprint.atoms[bond.to];
+          
+          ctx.strokeStyle = '#CCCCCC';
+          ctx.lineCap = 'round';
+          if (bond.order === 1) {
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(fromAtom.x, fromAtom.y);
+            ctx.lineTo(toAtom.x, toAtom.y);
+            ctx.stroke();
+          } else if (bond.order === 2) {
+            ctx.lineWidth = 3;
+            const dx = toAtom.x - fromAtom.x;
+            const dy = toAtom.y - fromAtom.y;
+            const len = Math.sqrt(dx*dx + dy*dy);
+            const nx = -dy / len * 4;
+            const ny = dx / len * 4;
+            ctx.beginPath();
+            ctx.moveTo(fromAtom.x + nx, fromAtom.y + ny);
+            ctx.lineTo(toAtom.x + nx, toAtom.y + ny);
+            ctx.moveTo(fromAtom.x - nx, fromAtom.y - ny);
+            ctx.lineTo(toAtom.x - nx, toAtom.y - ny);
+            ctx.stroke();
+          } else if (bond.order === 3) {
+            ctx.lineWidth = 2.5;
+            const dx = toAtom.x - fromAtom.x;
+            const dy = toAtom.y - fromAtom.y;
+            const len = Math.sqrt(dx*dx + dy*dy);
+            const nx = -dy / len * 5;
+            const ny = dx / len * 5;
+            ctx.beginPath();
+            ctx.moveTo(fromAtom.x + nx, fromAtom.y + ny);
+            ctx.lineTo(toAtom.x + nx, toAtom.y + ny);
+            ctx.moveTo(fromAtom.x, fromAtom.y);
+            ctx.lineTo(toAtom.x, toAtom.y);
+            ctx.moveTo(fromAtom.x - nx, fromAtom.y - ny);
+            ctx.lineTo(toAtom.x - nx, toAtom.y - ny);
+            ctx.stroke();
+          }
+        });
+        ctx.restore();
+        // 2. 원소 노드 그리기
+        this.blueprint.atoms.forEach(atom => {
+          ctx.save();
+          ctx.globalAlpha = opacity;
+          // 원자 스프레드 방향 계산
+          const dist = Math.sqrt(atom.x*atom.x + atom.y*atom.y);
+          const dx = dist > 0 ? (atom.x / dist) * atomSpread : 0;
+          const dy = dist > 0 ? (atom.y / dist) * atomSpread : 0;
+          let radius = 13;
+          let color = '#FFF';
+          if (atom.type === 'H') { radius = 10; color = '#8ECAE6'; }
+          else if (atom.type === 'O') { radius = 14; color = '#F28482'; }
+          else if (atom.type === 'N') { radius = 14; color = '#B5E2FA'; }
+          else if (atom.type === 'C') { radius = 16; color = '#84A98C'; }
+          // 원자 외곽선 및 채우기
+          ctx.beginPath();
+          ctx.arc(atom.x + dx, atom.y + dy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#555555';
+          ctx.stroke();
+          // 텍스트 기호 그리기
+          ctx.fillStyle = '#2F3E46';
+          ctx.font = `bold ${radius + 1}px 'Fredoka', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(atom.type, atom.x + dx, atom.y + dy + 0.5);
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+    }
+    /* 5. DOM 요소 참조 */
+    const stageDisplay = document.getElementById("stage-display");
+    const scoreDisplay = document.getElementById("score-display");
+    const starGauge = document.getElementById("star-gauge");
+    const reactionNameText = document.getElementById("reaction-name-text");
+    const equationContainer = document.getElementById("equation-container");
+    const moleculeGrid = document.getElementById("molecule-grid");
+    const balancesGrid = document.getElementById("balances-grid");
+    const btnSubmit = document.getElementById("btn-submit");
+    const guideTipBox = document.getElementById("guide-tip-box");
+    
+    // 모달 관련
+    const modalOverlay = document.getElementById("modal-overlay");
+    const modalIcon = document.getElementById("modal-icon");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDesc = document.getElementById("modal-desc");
+    const modalStars = document.getElementById("modal-stars");
+    const earnedScore = document.getElementById("earned-score");
+    const modalTotalScore = document.getElementById("modal-total-score");
+    const btnNext = document.getElementById("btn-next");
+    /* 6. 게임 초기화 및 시작 */
+    function initGame() {
+      currentStageIndex = 0;
+      score = 0;
+      loadStage(currentStageIndex);
+    }
+    function loadStage(stageIndex) {
+      const stage = STAGES[stageIndex];
+      reactionNameText.textContent = stage.name;
+      stageDisplay.textContent = `${stageIndex + 1} / ${STAGES.length}`;
+      scoreDisplay.textContent = score;
+      // 계수 리셋 (모두 1로 시작)
+      const numTerms = stage.reactants.length + stage.products.length;
+      userCoefficients = Array(numTerms).fill(1);
+      adjustCount = 0;
+      updateStarsUI();
+      // 분자 애니메이션 리스트 공간 확보
+      moleculesRenderData = Array(numTerms).fill(null).map(() => []);
+      // UI 렌더링
+      renderEquation(stage);
+      renderMoleculeContainers(stage);
+      renderBalances(stage);
+      
+      // 분자 데이터 초기 스폰
+      for(let i = 0; i < numTerms; i++) {
+        updateMoleculeInstances(i);
+      }
+      // 초기 저울 상태 렌더링
+      updateBalancesUI();
+      // 오답 메시지 초기화
+      guideTipBox.innerHTML = `💡 <strong>가이드:</strong> 화학 반응식의 계수를 조절하여 좌우 원소 저울의 균형을 모두 맞춰보세요.`;
+      // 이전 애니메이션이 있다면 정지하고 새로 루프 구동
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(animationLoop);
+    }
+    /* 7. 화학식 렌더링 */
+    function renderEquation(stage) {
+      equationContainer.innerHTML = "";
+      let idx = 0;
+      // 반응물 렌더링
+      stage.reactants.forEach((reactant, i) => {
+        if (i > 0) {
+          const plus = document.createElement("div");
+          plus.className = "equation-operator";
+          plus.textContent = "+";
+          equationContainer.appendChild(plus);
+        }
+        equationContainer.appendChild(createTermControl(reactant, idx++));
+      });
+      // 화살표 렌더링
+      const arrowCard = document.createElement("div");
+      arrowCard.className = "reaction-arrow-card";
+      arrowCard.innerHTML = `
+        <span class="arrow-icon">➔</span>
+        <span class="arrow-label">반응 진행</span>
+      `;
+      equationContainer.appendChild(arrowCard);
+      // 생성물 렌더링
+      stage.products.forEach((product, i) => {
+        if (i > 0) {
+          const plus = document.createElement("div");
+          plus.className = "equation-operator";
+          plus.textContent = "+";
+          equationContainer.appendChild(plus);
+        }
+        equationContainer.appendChild(createTermControl(product, idx++));
+      });
+    }
+    // 계수 + 물질 컨트롤러 카드 생성
+    function createTermControl(term, index) {
+      const termEl = document.createElement("div");
+      termEl.className = "chemical-term";
+      // 컨트롤 바
+      const ctrl = document.createElement("div");
+      ctrl.className = "coefficient-controller";
+      const btnMinus = document.createElement("button");
+      btnMinus.className = "coeff-btn";
+      btnMinus.textContent = "-";
+      btnMinus.onclick = () => changeCoefficient(index, -1);
+      const val = document.createElement("span");
+      val.className = "coeff-val";
+      val.id = `coeff-${index}`;
+      val.textContent = userCoefficients[index];
+      const btnPlus = document.createElement("button");
+      btnPlus.className = "coeff-btn";
+      btnPlus.textContent = "+";
+      btnPlus.onclick = () => changeCoefficient(index, 1);
+      ctrl.appendChild(btnMinus);
+      ctrl.appendChild(val);
+      ctrl.appendChild(btnPlus);
+      // 화학물질 이름
+      const formula = document.createElement("div");
+      formula.className = "formula-display";
+      formula.innerHTML = formatFormula(term.text);
+      termEl.appendChild(ctrl);
+      termEl.appendChild(formula);
+      return termEl;
+    }
+    // 화학식 아래첨자 포맷
+    function formatFormula(text) {
+      return text.replace(/([A-Za-z]+)(\d+)/g, "$1<sub>$2</sub>");
+    }
+    /* 8. 분자 시각화 컨테이너 그리드 렌더링 */
+    function renderMoleculeContainers(stage) {
+      moleculeGrid.innerHTML = "";
+      let idx = 0;
+      stage.reactants.forEach(reactant => {
+        moleculeGrid.appendChild(createMoleculeCard(reactant, idx++));
+      });
+      stage.products.forEach(product => {
+        moleculeGrid.appendChild(createMoleculeCard(product, idx++));
+      });
+    }
+    function createMoleculeCard(term, index) {
+      const card = document.createElement("div");
+      card.className = "molecule-card";
+      
+      const title = document.createElement("div");
+      title.className = "molecule-label";
+      title.innerHTML = formatFormula(term.text);
+      const canvasContainer = document.createElement("div");
+      canvasContainer.className = "molecule-canvas-container";
+      const canvas = document.createElement("canvas");
+      canvas.className = "molecule-canvas";
+      canvas.id = `canvas-${index}`;
+      canvas.width = 160;
+      canvas.height = 160;
+      canvasContainer.appendChild(canvas);
+      card.appendChild(title);
+      card.appendChild(canvasContainer);
+      return card;
+    }
+    /* 9. 실시간 저울 목록 렌더링 */
+    function renderBalances(stage) {
+      balancesGrid.innerHTML = "";
+      stage.elements.forEach(element => {
+        const card = document.createElement("div");
+        card.className = "balance-card";
+        card.id = `balance-card-${element}`;
+        // 정보 헤더
+        const info = document.createElement("div");
+        info.className = "balance-info";
+        const name = document.createElement("div");
+        name.className = "element-name";
+        const dot = document.createElement("span");
+        dot.className = "element-dot";
+        dot.style.backgroundColor = stage.elementColors[element];
+        
+        const label = document.createElement("span");
+        label.textContent = stage.elementNames[element];
+        name.appendChild(dot);
+        name.appendChild(label);
+        const status = document.createElement("span");
+        status.className = "balance-status unbalanced";
+        status.id = `balance-status-${element}`;
+        status.textContent = "불일치";
+        info.appendChild(name);
+        info.appendChild(status);
+        // 저울 그래픽 (SVG) - innerHTML on SVG namespace compatibility fix
+        const svgContainer = document.createElement("div");
+        svgContainer.innerHTML = `
+          <svg class="scale-svg" viewBox="0 0 200 100">
+            <!-- 받침대 -->
+            <polygon points="100,50 90,85 110,85" fill="#C2B7A3" stroke="#8D99AE" stroke-width="2" />
+            <line x1="40" y1="85" x2="160" y2="85" stroke="#8D99AE" stroke-width="4" stroke-linecap="round" />
+            <!-- 회전하는 저울 대 -->
+            <g class="scale-beam" id="beam-${element}">
+              <line x1="30" y1="50" x2="170" y2="50" stroke="#52796F" stroke-width="4" stroke-linecap="round" />
+              <!-- 왼쪽 접시 -->
+              <g class="scale-pan-left" id="pan-left-${element}">
+                <line x1="30" y1="50" x2="30" y2="72" stroke="#52796F" stroke-width="2" />
+                <path d="M 12 72 Q 30 84 48 72 Z" fill="#EAE2B7" stroke="#52796F" stroke-width="2" />
+                <text x="30" y="68" class="atom-text-val" id="text-left-${element}" text-anchor="middle" font-size="11" font-weight="bold" font-family="'Fredoka', sans-serif" fill="#2F3E46">0</text>
+              </g>
+              <!-- 오른쪽 접시 -->
+              <g class="scale-pan-right" id="pan-right-${element}">
+                <line x1="170" y1="50" x2="170" y2="72" stroke="#52796F" stroke-width="2" />
+                <path d="M 152 72 Q 170 84 188 72 Z" fill="#EAE2B7" stroke="#52796F" stroke-width="2" />
+                <text x="170" y="68" class="atom-text-val" id="text-right-${element}" text-anchor="middle" font-size="11" font-weight="bold" font-family="'Fredoka', sans-serif" fill="#2F3E46">0</text>
+              </g>
+            </g>
+          </svg>
+        `;
+        const svg = svgContainer.firstElementChild;
+        card.appendChild(info);
+        card.appendChild(svg);
+        balancesGrid.appendChild(card);
+      });
+    }
+    /* 10. 계수 변경 및 실시간 동기화 */
+    function changeCoefficient(index, diff) {
+      const newVal = userCoefficients[index] + diff;
+      if (newVal >= 1 && newVal <= 9) {
+        userCoefficients[index] = newVal;
+        document.getElementById(`coeff-${index}`).textContent = newVal;
+        
+        adjustCount++;
+        updateStarsUI();
+        updateMoleculeInstances(index);
+        updateBalancesUI();
+      }
+    }
+    // 시도 횟수에 따른 별 가이드 업데이트
+    function updateStarsUI() {
+      let stars = 3;
+      if (adjustCount > 3 && adjustCount <= 6) stars = 2;
+      else if (adjustCount > 6) stars = 1;
+      starGauge.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        const star = document.createElement("span");
+        star.className = `star-icon ${i < stars ? 'filled' : ''}`;
+        star.textContent = "★";
+        starGauge.appendChild(star);
+      }
+    }
+    // 특정 캔버스의 분자 갯수 업데이트
+    function updateMoleculeInstances(index) {
+      const stage = STAGES[currentStageIndex];
+      const targetCount = userCoefficients[index];
+      
+      let type = "";
+      if (index < stage.reactants.length) {
+        type = stage.reactants[index].main;
+      } else {
+        type = stage.products[index - stage.reactants.length].main;
+      }
+      const currentList = moleculesRenderData[index];
+      const diff = targetCount - currentList.length;
+      if (diff > 0) {
+        // 추가
+        for (let i = 0; i < diff; i++) {
+          currentList.push(new MoleculeInstance(type, 160, 160));
+        }
+      } else if (diff < 0) {
+        // 제거
+        for (let i = 0; i < Math.abs(diff); i++) {
+          currentList.pop();
+        }
+      }
+    }
+    // 실시간 저울의 수평 및 원자 개수 데이터 갱신
+    function updateBalancesUI() {
+      const stage = STAGES[currentStageIndex];
+      let allBalanced = true;
+      // 1. 각 원소별 반응물(좌)과 생성물(우) 원자 합계 계산
+      stage.elements.forEach(element => {
+        let leftCount = 0;
+        let rightCount = 0;
+        // 좌측 반응물 원자 총합
+        stage.reactants.forEach((r, idx) => {
+          const coeff = userCoefficients[idx];
+          const count = r.atoms[element] || 0;
+          leftCount += coeff * count;
+        });
+        // 우측 생성물 원자 총합
+        stage.products.forEach((p, idx) => {
+          const coeff = userCoefficients[stage.reactants.length + idx];
+          const count = p.atoms[element] || 0;
+          rightCount += coeff * count;
+        });
+        // 2. UI 텍스트 업데이트
+        document.getElementById(`text-left-${element}`).textContent = leftCount;
+        document.getElementById(`text-right-${element}`).textContent = rightCount;
+        // 3. 저울 회전 연출
+        // 반응물 원자가 많으면 -방향(왼쪽이 무거움), 생성물이 많으면 +방향
+        const diff = rightCount - leftCount;
+        let angle = 0;
+        if (diff > 0) {
+          angle = Math.min(25, 4 + diff * 5); // 오른쪽으로 기움
+        } else if (diff < 0) {
+          angle = Math.max(-25, -4 + diff * 5); // 왼쪽으로 기움
+        }
+        
+        const beam = document.getElementById(`beam-${element}`);
+        const panLeft = document.getElementById(`pan-left-${element}`);
+        const panRight = document.getElementById(`pan-right-${element}`);
+        
+        beam.style.transform = `rotate(${angle}deg)`;
+        // 접시들은 수평을 유지해야 하므로 역회전
+        panLeft.style.transform = `rotate(${-angle}deg)`;
+        panRight.style.transform = `rotate(${-angle}deg)`;
+        // 4. 저울 카드 상태 및 스타일 변경
+        const card = document.getElementById(`balance-card-${element}`);
+        const status = document.getElementById(`balance-status-${element}`);
+        if (leftCount === rightCount) {
+          card.classList.add("balanced");
+          status.textContent = "균형 일치";
+          status.className = "balance-status balanced";
+        } else {
+          card.classList.remove("balanced");
+          status.textContent = "불일치";
+          status.className = "balance-status unbalanced";
+          allBalanced = false;
+        }
+      });
+      return allBalanced;
+    }
+    /* 11. 메인 애니메이션 루프 (분자 둥둥 떠다니기) */
+    function animationLoop() {
+      const numTerms = moleculesRenderData.length;
+      for (let i = 0; i < numTerms; i++) {
+        const canvas = document.getElementById(`canvas-${i}`);
+        if (!canvas) continue;
+        const ctx = canvas.getContext("2d");
+        
+        // 캔버스 클리어 및 종이 느낌 미세 배경
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#FAFAFA';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // 분자 물리 업데이트 및 그리기
+        const list = moleculesRenderData[i];
+        list.forEach(mol => {
+          mol.update(canvas.width, canvas.height);
+          mol.draw(ctx);
+        });
+      }
+      animationFrameId = requestAnimationFrame(animationLoop);
+    }
+    /* 12. 최종 제출 처리 */
+    let isReacting = false; // 반응 진행 중 여부
+    btnSubmit.onclick = () => {
+      if (isReacting) return;
+      const stage = STAGES[currentStageIndex];
+      const result = checkAnswer();
+      
+      if (result.status === 'correct') {
+        // 정답 시 반응물 분해 -> 생성물 조립 결합 반응 애니메이션 시작!
+        startReactionAnimation();
+      } else if (result.status === 'multiple') {
+        // 저울은 맞췄으나 정수비 약분이 안 됨
+        guideTipBox.innerHTML = `❌ <strong>오답 피드백:</strong> 저울의 균형은 아주 잘 맞췄습니다! 하지만 화학 반응식은 <strong>'가장 간단한 정수비(최대한 약분한 형태)'</strong>로 나타내야 합니다. 계수들의 숫자를 비율에 맞게 줄여보세요!`;
+        
+        // 제출 버튼 흔들림 피드백 효과
+        btnSubmit.style.animation = 'none';
+        btnSubmit.offsetHeight; /* trigger reflow */
+        btnSubmit.style.animation = 'shake 0.4s ease';
+      } else {
+        // 오답 시 팁 생성
+        generateErrorTip(stage);
+        
+        // 제출 버튼 흔들림 피드백 효과
+        btnSubmit.style.animation = 'none';
+        btnSubmit.offsetHeight; /* trigger reflow */
+        btnSubmit.style.animation = 'shake 0.4s ease';
+      }
+    };
+    function startReactionAnimation() {
+      isReacting = true;
+      const stage = STAGES[currentStageIndex];
+      const numTerms = stage.reactants.length + stage.products.length;
+      // 1. 반응물(원소 분해) 애니메이션 시작
+      for (let i = 0; i < stage.reactants.length; i++) {
+        moleculesRenderData[i].forEach(mol => {
+          mol.reactionPhase = 'dissolve';
+          mol.reactionProgress = 0;
+        });
+      }
+      // 2. 생성물(원자 조립) 애니메이션 시작
+      for (let i = stage.reactants.length; i < numTerms; i++) {
+        moleculesRenderData[i].forEach(mol => {
+          mol.reactionPhase = 'assemble';
+          mol.reactionProgress = 0;
+        });
+      }
+      // 2초 동안 결합 애니메이션 노출 후 정답 모달창 등장
+      setTimeout(() => {
+        isReacting = false;
+        triggerWin();
+      }, 2000);
+    }
+    // 정답 및 약분 비율 일치 검사
+    function checkAnswer() {
+      const stage = STAGES[currentStageIndex];
+      
+      // 1. 완벽히 정답과 일치하는가?
+      const isExactMatch = userCoefficients.every((val, idx) => val === stage.correct[idx]);
+      if (isExactMatch) return { status: 'correct' };
+      
+      // 2. 정답은 아니지만 원자 균형(저울)은 맞췄는가?
+      if (checkBalancesBalanced()) {
+        return { status: 'multiple' };
+      }
+      
+      return { status: 'wrong' };
+    }
+    // 현재 저울의 모든 요소가 수평인지 여부 확인
+    function checkBalancesBalanced() {
+      const stage = STAGES[currentStageIndex];
+      let balanced = true;
+      
+      stage.elements.forEach(element => {
+        let leftCount = 0;
+        let rightCount = 0;
+        stage.reactants.forEach((r, idx) => {
+          leftCount += userCoefficients[idx] * (r.atoms[element] || 0);
+        });
+        stage.products.forEach((p, idx) => {
+          rightCount += userCoefficients[stage.reactants.length + idx] * (p.atoms[element] || 0);
+        });
+        if (leftCount !== rightCount) {
+          balanced = false;
+        }
+      });
+      
+      return balanced;
+    }
+    // 팁박스에 오답 원인 가이드 제시
+    function generateErrorTip(stage) {
+      let wrongAtom = null;
+      let diffText = "";
+      
+      for (let i = 0; i < stage.elements.length; i++) {
+        const el = stage.elements[i];
+        let leftCount = 0;
+        let rightCount = 0;
+        stage.reactants.forEach((r, idx) => {
+          leftCount += userCoefficients[idx] * (r.atoms[el] || 0);
+        });
+        stage.products.forEach((p, idx) => {
+          rightCount += userCoefficients[stage.reactants.length + idx] * (p.atoms[el] || 0);
+        });
+        if (leftCount !== rightCount) {
+          wrongAtom = stage.elementNames[el].split(" ")[0]; // 예: "수소"
+          if (leftCount > rightCount) {
+            diffText = `반응 전(왼쪽)의 <strong>${wrongAtom} 원자 수(${leftCount}개)</strong>가 반응 후(오른쪽)의 <strong>개수(${rightCount}개)</strong>보다 많습니다. 생성물 쪽의 계수를 조절해보세요!`;
+          } else {
+            diffText = `반응 후(오른쪽)의 <strong>${wrongAtom} 원자 수(${rightCount}개)</strong>가 반응 전(왼쪽)의 <strong>개수(${leftCount}개)</strong>보다 많습니다. 반응물 쪽의 계수를 조절해보세요!`;
+          }
+          break;
+        }
+      }
+      if (wrongAtom) {
+        guideTipBox.innerHTML = `❌ <strong>오답 피드백:</strong> ${diffText}`;
+      } else {
+        guideTipBox.innerHTML = `💡 <strong>가이드:</strong> 화학 반응은 질량보존 법칙에 의해 반응 전후 각 원자의 종류와 개수가 항상 같아야 합니다.`;
+      }
+    }
+    /* 13. 성공 연출 및 팝업 모달 구동 */
+    function triggerWin() {
+      // 별점 환산
+      let stars = 3;
+      let earned = 300;
+      if (adjustCount > 3 && adjustCount <= 6) {
+        stars = 2;
+        earned = 200;
+      } else if (adjustCount > 6) {
+        stars = 1;
+        earned = 100;
+      }
+      score += earned;
+      scoreDisplay.textContent = score;
+      // 폭죽 팡팡 터뜨리기
+      startConfetti();
+      // 모달 데이터 바인딩
+      modalIcon.textContent = "🏆";
+      modalTitle.textContent = `${currentStageIndex + 1}단계 성공!`;
+      modalDesc.textContent = `축하합니다! 완벽하게 저울의 수평을 완성하여 반응 균형을 맞췄습니다.`;
+      
+      modalStars.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        const star = document.createElement("span");
+        star.className = `star-icon ${i < stars ? 'filled' : ''}`;
+        star.textContent = "★";
+        modalStars.appendChild(star);
+      }
+      earnedScore.textContent = `+${earned}점`;
+      modalTotalScore.textContent = `${score}점`;
+      if (currentStageIndex === STAGES.length - 1) {
+        btnNext.textContent = "처음부터 다시 하기";
+      } else {
+        btnNext.textContent = "다음 스테이지로";
+      }
+      modalOverlay.classList.add("active");
+    }
+    // 모달 닫고 다음 단계 진행
+    btnNext.onclick = () => {
+      modalOverlay.classList.remove("active");
+      stopConfetti();
+      if (currentStageIndex === STAGES.length - 1) {
+        initGame();
+      } else {
+        currentStageIndex++;
+        loadStage(currentStageIndex);
+      }
+    };
+    /* 14. 파스텔 폭죽 효과 (Confetti Engine) */
+    const canvasConfetti = document.getElementById("confetti-canvas");
+    const ctxConf = canvasConfetti.getContext("2d");
+    let confettiList = [];
+    let confAnimId = null;
+    const confColors = ['#F28482', '#8ECAE6', '#F9DEC9', '#F4A261', '#E9C46A', '#84A98C', '#B5E2FA'];
+    function resizeConfettiCanvas() {
+      canvasConfetti.width = window.innerWidth;
+      canvasConfetti.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    class ConfettiParticle {
+      constructor() {
+        this.x = Math.random() * canvasConfetti.width;
+        this.y = Math.random() * -10 - 20;
+        this.size = 6 + Math.random() * 8;
+        this.color = confColors[Math.floor(Math.random() * confColors.length)];
+        
+        this.vx = (Math.random() - 0.5) * 4;
+        this.vy = 4 + Math.random() * 5;
+        this.angle = Math.random() * 360;
+        this.vAngle = (Math.random() - 0.5) * 8;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.angle += this.vAngle;
+      }
+      draw() {
+        ctxConf.save();
+        ctxConf.translate(this.x, this.y);
+        ctxConf.rotate(this.angle * Math.PI / 180);
+        ctxConf.fillStyle = this.color;
+        ctxConf.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+        ctxConf.restore();
+      }
+    }
+    function startConfetti() {
+      resizeConfettiCanvas();
+      confettiList = [];
+      for (let i = 0; i < 150; i++) {
+        confettiList.push(new ConfettiParticle());
+      }
+      if (confAnimId) cancelAnimationFrame(confAnimId);
+      confettiLoop();
+    }
+    function confettiLoop() {
+      ctxConf.clearRect(0, 0, canvasConfetti.width, canvasConfetti.height);
+      let alive = false;
+      confettiList.forEach(c => {
+        c.update();
+        c.draw();
+        if (c.y < canvasConfetti.height + 20) {
+          alive = true;
+        }
+      });
+      if (alive) {
+        confAnimId = requestAnimationFrame(confettiLoop);
+      } else {
+        ctxConf.clearRect(0, 0, canvasConfetti.width, canvasConfetti.height);
+      }
+    }
+    function stopConfetti() {
+      if (confAnimId) cancelAnimationFrame(confAnimId);
+      ctxConf.clearRect(0, 0, canvasConfetti.width, canvasConfetti.height);
+    }
+    /* 흔들림(shake) 애니메이션 스타일 주입 (제출 오답 시 피드백) */
+    const styleSheet = document.createElement("style");
+    styleSheet.innerText = `
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-8px); }
+        40%, 80% { transform: translateX(8px); }
+      }
+    `;
+    document.head.appendChild(styleSheet);
+    // 실행 시작
+    window.onload = () => {
+      initGame();
+    };
+  </script>
+</body>
+</html>
